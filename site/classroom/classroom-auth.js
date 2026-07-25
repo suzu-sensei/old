@@ -127,20 +127,23 @@
       const byOriginal = {};
       (overrides || []).forEach(o => { byOriginal[o.original_date] = o; });
 
+      // 注意：ここでは「今日、既に元の時間を過ぎているか」で来週に送らない。
+      // 振替（override）で元の枠が別の未来日時に移動している場合があり、
+      // 元の時間だけで判定すると、その振替後の授業がまだ先なのに見えなくなってしまうため。
+      // 「本当に過去かどうか」は、振替を適用した後の実際の日時で後段まとめて判定する。
       const cursors = slots.map(s => {
         const parts = s.time.split(':').map(Number);
         const h = parts[0] || 0, m = parts[1] || 0;
         let d = new Date();
         d.setHours(h, m, 0, 0);
         let diff = (s.day - d.getDay() + 7) % 7;
-        if (diff === 0 && d.getTime() <= Date.now()) diff = 7;
         d.setDate(d.getDate() + diff);
         return { date: d, time: s.time };
       });
 
       const results = [];
       let guard = 0;
-      const guardMax = (count + 60) * slots.length;
+      const guardMax = (count + 60) * slots.length * 3;
       while (results.length < count && guard < guardMax) {
         guard++;
         let idx = 0;
@@ -148,22 +151,29 @@
         const cur = cursors[idx];
         const iso = cur.date.toISOString().slice(0, 10);
         const ov = byOriginal[iso];
+        let resolvedDate = null, resolvedTime = null, overridden = false, overrideId = null, note = '';
         if (ov) {
           if (ov.new_date) {
             const [ny, nm, nd] = ov.new_date.split('-').map(Number);
             const timeStr = ov.new_time || cur.time;
             const [th, tm] = timeStr.split(':').map(Number);
-            const newDateObj = new Date(ny, nm - 1, nd, th || 0, tm || 0, 0, 0);
-            results.push({ date: newDateObj, time: timeStr, overridden: true, originalDate: iso, overrideId: ov.id, note: ov.note || '' });
+            resolvedDate = new Date(ny, nm - 1, nd, th || 0, tm || 0, 0, 0);
+            resolvedTime = timeStr;
+            overridden = true; overrideId = ov.id; note = ov.note || '';
           }
           // ov.new_date が null の場合は「欠席（振替なし）」なのでスキップ（結果に含めない）
         } else {
-          results.push({ date: new Date(cur.date), time: cur.time, overridden: false, originalDate: iso });
+          resolvedDate = new Date(cur.date);
+          resolvedTime = cur.time;
+        }
+        // 振替後の実際の日時で「まだ先かどうか」を判定してから結果に入れる
+        if (resolvedDate && resolvedDate.getTime() > Date.now()) {
+          results.push({ date: resolvedDate, time: resolvedTime, overridden, originalDate: iso, overrideId, note });
         }
         cursors[idx] = { date: new Date(cur.date.getTime() + 7 * 24 * 60 * 60 * 1000), time: cur.time };
       }
       results.sort((a, b) => a.date - b.date);
-      return results;
+      return results.slice(0, count);
     },
 
     // 互換用：単一の曜日・時間だけの場合のラッパー（週1回の学生用）
@@ -172,13 +182,18 @@
       return this.upcomingScheduleForSlots(studentEmail, [{ day: weeklyDay, time: weeklyTime }], count);
     },
 
-    // 10回パックの使用期限（1回目利用日から3ヶ月・購入日ではない）を計算。
+    // パックの使用期限（1回目利用日から起算・購入日ではない）を計算。
+    // 10回パック＝3ヶ月、20回パック（以上）＝6ヶ月。pack_size未設定の古いデータは10回扱い（3ヶ月）。
     // first_lesson_dateが未設定（まだ1回も消化していない）ならnullを返す＝期限なし。
+    packExpiryMonths(student) {
+      const size = (student && student.pack_size) || 10;
+      return size >= 20 ? 6 : 3;
+    },
     packExpiryDate(student) {
       if (!student || !student.first_lesson_date) return null;
       const [y, m, d] = student.first_lesson_date.split('-').map(Number);
       const expiry = new Date(y, m - 1, d);
-      expiry.setMonth(expiry.getMonth() + 3);
+      expiry.setMonth(expiry.getMonth() + this.packExpiryMonths(student));
       return expiry;
     },
     isPackExpired(student) {

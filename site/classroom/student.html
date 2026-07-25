@@ -443,7 +443,7 @@ const STR = {
   statusInactive: {ja:'停止中', zh:'已停用', en:'Inactive'},
   statusPausedNote: {ja:'現在アカウントは休止中です。ご質問があればLINEで先生にご連絡ください。', zh:'目前帳號為暫停狀態。如有疑問請透過 LINE 聯絡老師。', en:'Your account is currently paused. Please contact the teacher via LINE with any questions.'},
   statusInactiveNote: {ja:'現在アカウントは停止中です。ご質問があればLINEで先生にご連絡ください。', zh:'目前帳號為停用狀態。如有疑問請透過 LINE 聯絡老師。', en:'Your account is currently inactive. Please contact the teacher via LINE with any questions.'},
-  packExpiredNote: {ja:'＊今期10回パックの利用期限（初回授業から3ヶ月）が過ぎています。残り回数の利用については先生にご連絡ください。現在、変更・追加申請は送信できません。', zh:'＊本期10堂效期已過（自第一次上課起3個月），如需使用剩餘堂數請聯絡老師處理。目前無法送出改期／加開申請。', en:"＊This lesson pack has expired (3 months from your first lesson). Please contact the teacher to use any remaining lessons — change and extra-lesson requests can't be submitted right now."},
+  packExpiredNote: {ja:'＊今期パックの利用期限（初回授業から{M}ヶ月）が過ぎています。残り回数の利用については先生にご連絡ください。現在、変更・追加申請は送信できません。', zh:'＊本期效期已過（自第一次上課起{M}個月），如需使用剩餘堂數請聯絡老師處理。目前無法送出改期／加開申請。', en:"＊This lesson pack has expired ({M} months from your first lesson). Please contact the teacher to use any remaining lessons — change and extra-lesson requests can't be submitted right now."},
   typeNormal: {ja:'変更・お休み', zh:'改期・請假', en:'Change/Leave'},
   typeExtra: {ja:'追加レッスン', zh:'加開一堂', en:'Extra Lesson'},
   viewSlip: {ja:'スクショを見る', zh:'查看截圖', en:'View'},
@@ -570,7 +570,7 @@ async function refresh(){
   const expiryNoteEl = document.getElementById('s-pack-expiry-note');
   if (packExpired){
     expiryNoteEl.style.display = '';
-    expiryNoteEl.textContent = t('packExpiredNote');
+    expiryNoteEl.textContent = t('packExpiredNote').replace('{M}', String(Classroom.packExpiryMonths(student)));
   } else {
     expiryNoteEl.style.display = 'none';
   }

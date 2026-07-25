@@ -203,6 +203,11 @@ a.link{color:var(--rose);}
       <label>残り回数</label>
       <input type="number" id="sm-lessons" min="0" step="1" value="0">
     </div>
+    <div class="form-group">
+      <label>現在のパックの回数（期限判定用）</label>
+      <input type="number" id="sm-packsize" min="0" step="1" placeholder="10">
+      <div class="hint">10回パック＝3ヶ月、20回パック＝6ヶ月の期限計算に使用します。空欄の場合は10回パック扱いになります。決済承認（支払い承認待ちの「承認」ボタン）から新しいパックを開始した場合は自動で入ります。</div>
+    </div>
     <div class="form-group" id="sm-first-lesson-group" style="display:none;">
       <label>1回目利用日（10回パックの3ヶ月期限の起算日）</label>
       <input type="date" id="sm-first-lesson">
@@ -836,14 +841,17 @@ async function loadPending(){
 async function approvePayment(id, email, lessons){
   if (!confirm(`この支払いを承認し、残り回数に${lessons}回を加算しますか？`)) return;
   const { data: student, error: fErr } = await Classroom.client
-    .from('classroom_students').select('remaining_lessons, first_lesson_date').eq('email', email).maybeSingle();
+    .from('classroom_students').select('remaining_lessons, first_lesson_date, pack_size').eq('email', email).maybeSingle();
   if (fErr || !student){ alert('学生データの取得に失敗しました。'); console.error(fErr); return; }
 
   const newRemaining = (student.remaining_lessons || 0) + (lessons || 0);
   // 残り0（前のパックを使い切った/期限切れ）から新しいパックを購入した場合は
-  // 「1回目利用日」をリセットし、新パックの利用開始時に3ヶ月の期限が再計算されるようにする
+  // 「1回目利用日」をリセットし、新パックの利用開始時に期限（10回=3ヶ月／20回=6ヶ月）が再計算されるようにする
   const update = { remaining_lessons: newRemaining };
-  if ((student.remaining_lessons || 0) <= 0) update.first_lesson_date = null;
+  if ((student.remaining_lessons || 0) <= 0) {
+    update.first_lesson_date = null;
+    update.pack_size = lessons || null; // 今回購入した回数を新パックのサイズとして記録（期限判定用）
+  }
   const { error: uErr } = await Classroom.client
     .from('classroom_students').update(update).eq('email', email);
   if (uErr){ alert('残り回数の更新に失敗しました。'); console.error(uErr); return; }
@@ -879,6 +887,7 @@ function addStudent(){
   document.getElementById('sm-timezone').value = 'Asia/Taipei';
   document.getElementById('sm-extra-slots').innerHTML = '';
   document.getElementById('sm-lessons').value = 0;
+  document.getElementById('sm-packsize').value = '';
   document.getElementById('sm-first-lesson').value = '';
   document.getElementById('sm-first-lesson-group').style.display = 'none';
   document.getElementById('sm-status').value = 'active';
@@ -905,6 +914,7 @@ async function editStudent(id){
   document.getElementById('sm-timezone').value = s.timezone || 'Asia/Taipei';
   document.getElementById('sm-extra-slots').innerHTML = '';
   document.getElementById('sm-lessons').value = s.remaining_lessons ?? 0;
+  document.getElementById('sm-packsize').value = s.pack_size ?? '';
   document.getElementById('sm-first-lesson').value = s.first_lesson_date || '';
   document.getElementById('sm-first-lesson-group').style.display = '';
   document.getElementById('sm-status').value = s.status || 'active';
@@ -959,6 +969,8 @@ async function saveStudentModal(){
   const dayVal = document.getElementById('sm-day').value;
   const time = document.getElementById('sm-time').value || null;
   const lessons = parseInt(document.getElementById('sm-lessons').value) || 0;
+  const packSizeInput = document.getElementById('sm-packsize').value;
+  const packSize = packSizeInput !== '' ? parseInt(packSizeInput) : null;
   const firstLessonDate = document.getElementById('sm-first-lesson').value || null;
   const status = document.getElementById('sm-status').value || 'active';
   const driveUrl = document.getElementById('sm-drive').value.trim() || null;
@@ -972,6 +984,7 @@ async function saveStudentModal(){
     const { error } = await Classroom.client.from('classroom_students').insert({
       email, name, nickname: name,
       weekly_day, weekly_time: time, timezone, remaining_lessons: lessons,
+      pack_size: packSize !== null ? packSize : (lessons > 0 ? lessons : null),
       drive_folder_url: driveUrl, meet_link: meetLink, excalidraw_link: excalidrawLink
     });
     if (error){ alert('登録に失敗しました。（' + error.message + '）'); console.error(error); return; }
@@ -986,6 +999,7 @@ async function saveStudentModal(){
       name, nickname: name,
       weekly_day, weekly_time: time, timezone,
       remaining_lessons: lessons,
+      pack_size: packSize,
       first_lesson_date: firstLessonDate,
       status,
       drive_folder_url: driveUrl, meet_link: meetLink, excalidraw_link: excalidrawLink
