@@ -173,6 +173,11 @@
 
     <div class="card">
       <h2>変更・お休み申請<span class="sub" data-lang="zh">請假・改期申請</span><span class="sub" data-lang="en">Change / Leave Request</span></h2>
+      <p class="note" style="margin-top:0;margin-bottom:14px;">
+        ※ここでの申請は「特定の1回」の変更・お休みが対象です。毎週の固定曜日・時間そのものを恒久的に変更したい場合は、先生に直接ご相談ください。<br>
+        <span class="sub" data-lang="zh">※此處申請僅適用於「單次」的請假或改期。若想永久變更每週固定的上課日期・時間，請直接聯絡老師討論。</span>
+        <span class="sub" data-lang="en">※This form is for changing or taking off a single lesson only. If you'd like to permanently change your weekly fixed day/time, please contact the teacher directly.</span>
+      </p>
 
       <div class="tv-hide" id="request-forms-wrap">
       <div class="acct-tabs">
@@ -304,12 +309,21 @@
         <span class="sub" data-lang="en">See "Payment Account Info" above for account details. After transferring, upload a screenshot here — your remaining lessons will update once confirmed.</span>
       </p>
       <div class="form-field">
-        <label>金額<span class="sub" data-lang="zh">金額</span><span class="sub" data-lang="en">Amount</span></label>
-        <input type="number" id="p-amount" placeholder="例：3000">
+        <label>通貨<span class="sub" data-lang="zh">幣別</span><span class="sub" data-lang="en">Currency</span></label>
+        <select id="p-currency" onchange="onPackageOrCurrencyChange()"></select>
       </div>
       <div class="form-field">
-        <label>通貨<span class="sub" data-lang="zh">幣別</span><span class="sub" data-lang="en">Currency</span></label>
-        <select id="p-currency"></select>
+        <label>パッケージ<span class="sub" data-lang="zh">方案</span><span class="sub" data-lang="en">Package</span></label>
+        <select id="p-package" onchange="onPackageOrCurrencyChange()"></select>
+        <p class="note" style="margin-top:6px;margin-bottom:0;">
+          特別なご希望（5回追加など）がある場合は「カスタム」を選び、金額・回数をご自身で入力してください。<br>
+          <span class="sub" data-lang="zh">如有特別需求（例如加購5堂），請選擇「自訂」，自行輸入金額與堂數。</span>
+          <span class="sub" data-lang="en">For special requests (e.g. adding 5 lessons), choose "Custom" and enter the amount/lessons yourself.</span>
+        </p>
+      </div>
+      <div class="form-field">
+        <label>金額<span class="sub" data-lang="zh">金額</span><span class="sub" data-lang="en">Amount</span></label>
+        <input type="number" id="p-amount" placeholder="例：3000">
       </div>
       <div class="form-field">
         <label>購入回数<span class="sub" data-lang="zh">購買堂數</span><span class="sub" data-lang="en">Lessons Purchased</span></label>
@@ -391,6 +405,16 @@ const PAY_METHOD_OPTIONS = [
   { value: '泰銖銀行轉帳', ja: '🇹🇭 タイバーツ銀行振込', zh: '🇹🇭 泰銖銀行轉帳', en: '🇹🇭 Thai Bank Transfer' },
   { value: 'Wise', ja: '🌍 Wise', zh: '🌍 Wise', en: '🌍 Wise' }
 ];
+// パッケージごとの回数・通貨別の金額（1回あたりNT$700/฿700/$22を基準に算出）。
+// 金額を変更したい場合はここを直接編集してください。
+const PACKAGE_OPTIONS = [
+  { value: '10', lessons: 10, price: { TWD: 7000, THB: 7000, USD: 220 },
+    ja: '10回パック', zh: '10堂方案', en: '10-Lesson Pack' },
+  { value: '20', lessons: 20, price: { TWD: 14000, THB: 14000, USD: 440 },
+    ja: '20回パック', zh: '20堂方案', en: '20-Lesson Pack' },
+  { value: 'custom', lessons: null, price: null,
+    ja: 'カスタム（回数・金額を自分で入力）', zh: '自訂（自行輸入堂數與金額）', en: 'Custom (enter amount/lessons yourself)' }
+];
 function localizePaymentSelectOptions(lang){
   const curSel = document.getElementById('p-currency');
   if (curSel) {
@@ -398,11 +422,41 @@ function localizePaymentSelectOptions(lang){
     curSel.innerHTML = CURRENCY_OPTIONS.map(o => `<option value="${o.value}">${o[lang] || o.ja}</option>`).join('');
     if ([...curSel.options].some(op => op.value === prev)) curSel.value = prev;
   }
+  const pkgSel = document.getElementById('p-package');
+  if (pkgSel) {
+    const prev = pkgSel.value;
+    pkgSel.innerHTML = PACKAGE_OPTIONS.map(o => `<option value="${o.value}">${o[lang] || o.ja}</option>`).join('');
+    if ([...pkgSel.options].some(op => op.value === prev)) pkgSel.value = prev;
+    else pkgSel.value = '10';
+    onPackageOrCurrencyChange();
+  }
   const methodSel = document.getElementById('p-method');
   if (methodSel) {
     const prev = methodSel.value;
     methodSel.innerHTML = PAY_METHOD_OPTIONS.map(o => `<option value="${o.value}">${o[lang] || o.ja}</option>`).join('');
     if ([...methodSel.options].some(op => op.value === prev)) methodSel.value = prev;
+  }
+}
+function onPackageOrCurrencyChange(){
+  const pkgSel = document.getElementById('p-package');
+  const curSel = document.getElementById('p-currency');
+  const amountEl = document.getElementById('p-amount');
+  const lessonsEl = document.getElementById('p-lessons');
+  if (!pkgSel || !curSel || !amountEl || !lessonsEl) return;
+  const pkg = PACKAGE_OPTIONS.find(o => o.value === pkgSel.value);
+  if (pkg && pkg.value !== 'custom'){
+    const cur = curSel.value;
+    amountEl.value = (pkg.price && pkg.price[cur] != null) ? pkg.price[cur] : '';
+    lessonsEl.value = pkg.lessons;
+    amountEl.readOnly = true;
+    lessonsEl.readOnly = true;
+    amountEl.style.background = '#f4f4f4';
+    lessonsEl.style.background = '#f4f4f4';
+  } else {
+    amountEl.readOnly = false;
+    lessonsEl.readOnly = false;
+    amountEl.style.background = '';
+    lessonsEl.style.background = '';
   }
 }
 
@@ -863,9 +917,8 @@ async function submitPayment(){
     if (insErr) throw insErr;
 
     statusEl.textContent = t('paymentSubmitted');
-    document.getElementById('p-amount').value = '';
-    document.getElementById('p-lessons').value = '';
     fileInput.value = '';
+    onPackageOrCurrencyChange();
     refresh();
   } catch (e) {
     console.error(e);

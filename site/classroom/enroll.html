@@ -44,6 +44,19 @@
   .lang-sw-btn:last-child{border-radius:0 6px 6px 0;border-left:none;}
   .lang-sw-btn:not(:first-child){border-left:none;}
   .lang-sw-btn.active{background:var(--frame);color:#fff;border-color:var(--frame);}
+
+  .flow-steps{display:flex;flex-direction:column;gap:0;}
+  .flow-step{display:flex;gap:12px;padding:12px 0;}
+  .flow-step:not(:last-child){border-bottom:1px dashed var(--border);}
+  .flow-step-icon{flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:var(--step-pale);display:flex;align-items:center;justify-content:center;font-size:1.1rem;}
+  .flow-step-body{flex:1;}
+  .flow-step-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:3px;}
+  .flow-step-num{font-size:0.72rem;letter-spacing:1px;color:var(--step);font-weight:700;}
+  .flow-step-tag{font-size:0.68rem;padding:2px 8px;border-radius:999px;font-weight:700;}
+  .flow-step-tag.you{background:var(--step-pale);color:var(--frame);}
+  .flow-step-tag.wait{background:var(--border);color:var(--ink-mid);}
+  .flow-step-title{font-weight:700;font-size:0.95rem;color:var(--ink);}
+  .flow-step-desc{font-size:0.85rem;color:var(--ink-mid);line-height:1.7;margin-top:2px;}
 </style>
 </head>
 <body>
@@ -77,11 +90,77 @@
   </div>
 
   <div class="card">
+    <h2>送信後の流れ<span class="sub" data-lang="zh">送出後的流程</span><span class="sub" data-lang="en">What Happens After You Submit</span></h2>
+    <div class="flow-steps">
+      <div class="flow-step">
+        <div class="flow-step-icon">📝</div>
+        <div class="flow-step-body">
+          <div class="flow-step-top">
+            <span class="flow-step-num">STEP 1</span>
+            <span class="flow-step-tag you">あなたがやること<span class="sub" data-lang="zh">你要做的事</span><span class="sub" data-lang="en">Your action</span></span>
+          </div>
+          <div class="flow-step-title">下のフォームに入力して送信<span class="sub" data-lang="zh">填寫下方表單並送出</span><span class="sub" data-lang="en">Fill out and submit the form below</span></div>
+          <div class="flow-step-desc">
+            お名前・希望の曜日と時間などを入力するだけ。今すぐ支払いは発生しません。<br>
+            <span class="sub" data-lang="zh">只需填寫姓名、希望的上課日與時間等資訊，現在還不需要付款。</span>
+            <span class="sub" data-lang="en">Just enter your name, preferred day/time, etc. No payment is required yet.</span>
+          </div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-icon">⏳</div>
+        <div class="flow-step-body">
+          <div class="flow-step-top">
+            <span class="flow-step-num">STEP 2</span>
+            <span class="flow-step-tag wait">待つだけ<span class="sub" data-lang="zh">只需等待</span><span class="sub" data-lang="en">Just wait</span></span>
+          </div>
+          <div class="flow-step-title">先生からの連絡を待つ（通常24時間以内）<span class="sub" data-lang="zh">等待老師聯絡（通常24小時內）</span><span class="sub" data-lang="en">Wait for the teacher to contact you (usually within 24h)</span></div>
+          <div class="flow-step-desc">
+            メールまたはLINEで、日程の確認・ご案内が届きます。<br>
+            <span class="sub" data-lang="zh">老師會透過Email或LINE確認上課時間並提供說明。</span>
+            <span class="sub" data-lang="en">You'll receive a confirmation and instructions by email or LINE.</span>
+          </div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-icon">🔑</div>
+        <div class="flow-step-body">
+          <div class="flow-step-top">
+            <span class="flow-step-num">STEP 3</span>
+            <span class="flow-step-tag wait">待つだけ<span class="sub" data-lang="zh">只需等待</span><span class="sub" data-lang="en">Just wait</span></span>
+          </div>
+          <div class="flow-step-title">アカウントが発行される<span class="sub" data-lang="zh">帳號開通</span><span class="sub" data-lang="en">Your account is set up</span></div>
+          <div class="flow-step-desc">
+            入力したメールアドレス（Googleアカウント）で「わたしの教室」にログインできるようになります。<br>
+            <span class="sub" data-lang="zh">開通後即可用你填寫的Email（Google帳號）登入「我的教室」。</span>
+            <span class="sub" data-lang="en">You'll be able to log in to "My Classroom" with the Google account you entered.</span>
+          </div>
+        </div>
+      </div>
+      <div class="flow-step">
+        <div class="flow-step-icon">💳</div>
+        <div class="flow-step-body">
+          <div class="flow-step-top">
+            <span class="flow-step-num">STEP 4</span>
+            <span class="flow-step-tag you">あなたがやること<span class="sub" data-lang="zh">你要做的事</span><span class="sub" data-lang="en">Your action</span></span>
+          </div>
+          <div class="flow-step-title">「わたしの教室」からお支払い→受講スタート<span class="sub" data-lang="zh">在「我的教室」繳費→開始上課</span><span class="sub" data-lang="en">Pay in "My Classroom" → lessons begin</span></div>
+          <div class="flow-step-desc">
+            振込後にスクリーンショットをアップロードすると、先生の確認後に残り回数が加算され、授業がスタートします。<br>
+            <span class="sub" data-lang="zh">轉帳後上傳截圖，老師確認後會加入剩餘堂數，即可開始上課。</span>
+            <span class="sub" data-lang="en">After transferring, upload a screenshot — once confirmed, your lessons will be added and you can start.</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
     <h2>本入会のお申し込み<span class="sub" data-lang="zh">正式入班申請</span><span class="sub" data-lang="en">Formal Enrollment Form</span></h2>
     <p class="note" style="margin-top:0;margin-bottom:14px;">
-      送信後、先生が内容を確認し、メールまたはLINEでご連絡します。その後アカウントが発行され、「わたしの教室」からお支払いに進めます。<br>
-      <span class="sub" data-lang="zh">送出後，老師會確認內容並透過Email或LINE與你聯絡。之後會開通帳號，即可在「我的教室」進行繳費。</span>
-      <span class="sub" data-lang="en">After submitting, the teacher will review and contact you by email or LINE. Your account will then be set up so you can proceed to payment in "My Classroom".</span>
+      送信後、先生が内容を確認し、メールまたはLINEでご連絡します（通常24時間以内）。その後アカウントが発行され、「わたしの教室」からお支払いに進めます。<br>
+      <span class="sub" data-lang="zh">送出後，老師會確認內容並透過Email或LINE與你聯絡（通常會在24小時內回覆）。之後會開通帳號，即可在「我的教室」進行繳費。</span>
+      <span class="sub" data-lang="en">After submitting, the teacher will review and contact you by email or LINE (usually within 24 hours). Your account will then be set up so you can proceed to payment in "My Classroom".</span>
     </p>
 
     <div class="form-field">
@@ -91,6 +170,11 @@
     <div class="form-field">
       <label>メールアドレス（ログインに使うGoogleアカウント）<span class="sub" data-lang="zh">Email（登入用的Google帳號）</span><span class="sub" data-lang="en">Email (the Google account you'll log in with)</span></label>
       <input type="email" id="ef-email" placeholder="your@gmail.com">
+      <p class="note" style="margin-top:6px;margin-bottom:0;">
+        ※Gmailアドレスでのご登録を推奨します（Google以外のメールはログインできない場合があります）<br>
+        <span class="sub" data-lang="zh">※建議使用Gmail信箱註冊（非Google信箱有時無法登入）</span>
+        <span class="sub" data-lang="en">※We recommend using a Gmail address (non-Google emails may not be able to log in)</span>
+      </p>
     </div>
     <div class="form-field">
       <label>体験レッスンは受けましたか？<span class="sub" data-lang="zh">是否已上過體驗課？</span><span class="sub" data-lang="en">Have you taken a trial lesson?</span></label>
@@ -111,6 +195,10 @@
       <label>希望の時間（任意）<span class="sub" data-lang="zh">希望的時間（選填）</span><span class="sub" data-lang="en">Preferred Time (optional)</span></label>
       <input type="time" id="ef-time">
     </div>
+    <div id="ef-extra-slots"></div>
+    <div class="form-field">
+      <button type="button" class="btn-outline" id="ef-slot-add" onclick="addExtraEfSlot()">＋もう1枠追加（週2回以上ご希望の方）<span class="sub" data-lang="zh">＋新增一個時段（週2次以上）</span><span class="sub" data-lang="en">＋ Add another slot (2+ times a week)</span></button>
+    </div>
     <div class="form-field">
       <label>タイムゾーン<span class="sub" data-lang="zh">時區</span><span class="sub" data-lang="en">Time Zone</span></label>
       <select id="ef-tz"></select>
@@ -123,9 +211,9 @@
     <button class="btn-main" id="ef-submit" onclick="submitEnrollment()">申し込む<small data-lang="zh">送出申請</small><small data-lang="en">Submit Application</small></button>
     <div class="note" id="ef-status"></div>
     <div class="success" id="ef-success">
-      送信しました！先生が確認後、メールまたはLINEでご連絡します。<br>
-      <span class="sub" data-lang="zh">已送出！老師確認後會透過Email或LINE與你聯絡。</span>
-      <span class="sub" data-lang="en">Submitted! The teacher will contact you by email or LINE after review.</span>
+      送信しました！先生が確認後、メールまたはLINEでご連絡します（通常24時間以内にご連絡します）。<br>
+      <span class="sub" data-lang="zh">已送出！老師確認後會透過Email或LINE與你聯絡（通常會在24小時內回覆）。</span>
+      <span class="sub" data-lang="en">Submitted! The teacher will contact you by email or LINE after review (usually within 24 hours).</span>
     </div>
   </div>
 
@@ -198,6 +286,38 @@ function localizeSelectOptions(lang){
   const prevDay = daySel.value;
   daySel.innerHTML = DAY_OPTIONS.map(o => `<option value="${o.value}">${o[lang] || o.ja}</option>`).join('');
   if ([...daySel.options].some(op => op.value === prevDay)) daySel.value = prevDay;
+
+  document.querySelectorAll('.ef-extra-day').forEach(sel => {
+    const prev = sel.value;
+    sel.innerHTML = DAY_OPTIONS.map(o => `<option value="${o.value}">${o[lang] || o.ja}</option>`).join('');
+    if ([...sel.options].some(op => op.value === prev)) sel.value = prev;
+  });
+}
+
+let _efExtraSlotSeq = 0;
+function addExtraEfSlot(){
+  const id = 'ef-extra-' + (_efExtraSlotSeq++);
+  const wrap = document.getElementById('ef-extra-slots');
+  const row = document.createElement('div');
+  row.id = id;
+  row.className = 'form-field';
+  row.style.cssText = 'display:flex;gap:8px;align-items:flex-end;';
+  const n = wrap.children.length + 2; // 1枠目が「1」なので追加分は2枠目〜
+  row.innerHTML = `
+    <div style="flex:1;">
+      <label>${n}枠目：希望の曜日<span class="sub" data-lang="zh">第${n}個時段：希望的上課日</span><span class="sub" data-lang="en">Slot ${n}: Preferred Weekday</span></label>
+      <select class="ef-extra-day"></select>
+    </div>
+    <div style="flex:1;">
+      <label>${n}枠目：希望の時間<span class="sub" data-lang="zh">第${n}個時段：希望的時間</span><span class="sub" data-lang="en">Slot ${n}: Preferred Time</span></label>
+      <input type="time" class="ef-extra-time">
+    </div>
+    <button type="button" class="btn-outline" style="flex:0 0 auto;padding:10px 14px;" onclick="document.getElementById('${id}').remove()">✕</button>
+  `;
+  wrap.appendChild(row);
+  const sel = row.querySelector('.ef-extra-day');
+  sel.innerHTML = DAY_OPTIONS.map(o => `<option value="${o.value}">${o[secondaryLang] || o.ja}</option>`).join('');
+  wrapJaText(row);
 }
 
 function setLang(lang){
@@ -273,6 +393,12 @@ async function submitEnrollment(){
   const course = document.getElementById('ef-course').value;
   const day = document.getElementById('ef-day').value;
   const time = document.getElementById('ef-time').value || '（未指定）';
+  const extraRows = [...document.querySelectorAll('#ef-extra-slots > div')];
+  const extraSlotsText = extraRows.map((row, i) => {
+    const d = row.querySelector('.ef-extra-day').value;
+    const t = row.querySelector('.ef-extra-time').value || '（未指定）';
+    return (i + 2) + '枠目: ' + d + ' ' + t;
+  }).join(' / ') || '（希望なし）';
   const tz = document.getElementById('ef-tz').value;
   const msg = document.getElementById('ef-msg').value.trim() || '（なし）';
   const statusEl = document.getElementById('ef-status');
@@ -295,6 +421,7 @@ async function submitEnrollment(){
         希望コース: course,
         希望曜日: day,
         希望時間: time,
+        '追加の希望枠（週2回以上）': extraSlotsText,
         タイムゾーン: tz,
         メッセージ: msg,
         _subject: '【入会申込】' + name + ' さんより',
@@ -309,6 +436,7 @@ async function submitEnrollment(){
       document.getElementById('ef-name').value = '';
       document.getElementById('ef-email').value = '';
       document.getElementById('ef-msg').value = '';
+      document.getElementById('ef-extra-slots').innerHTML = '';
     } else {
       statusEl.textContent = tMsg('送信に失敗しました。LINEからご連絡ください。', '傳送失敗，請透過LINE聯繫。', 'Send failed. Please contact via LINE.');
     }
