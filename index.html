@@ -1479,6 +1479,7 @@
   }
   .column-track::-webkit-scrollbar { display: none; }
   .column-card {
+    position: relative;
     flex: 0 0 320px;
     scroll-snap-align: start;
     display: flex;
@@ -1551,6 +1552,22 @@
     .column-card { flex-basis: 82vw; }
     .column-arrow.prev { left: -6px; }
     .column-arrow.next { right: -6px; }
+  }
+  .new-badge {
+    position: absolute;
+    top: -9px;
+    right: 14px;
+    background: linear-gradient(135deg, #ff8fab, #ffc98f);
+    color: #fff;
+    font-family: 'Zen Kaku Gothic New', sans-serif;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    box-shadow: 0 3px 8px rgba(214,90,120,0.35);
+    transform: rotate(6deg);
+    pointer-events: none;
   }
 </style>
 </head>
@@ -1947,7 +1964,17 @@ function closeNav() {
     <button class="column-arrow prev" onclick="scrollColumns(-1)" aria-label="Previous">‹</button>
     <button class="column-arrow next" onclick="scrollColumns(1)" aria-label="Next">›</button>
     <div class="column-track" id="columnTrack">
-      <a class="column-card" href="columns/hiki-tou.html" target="_blank">
+      <a class="column-card" href="columns/ateji.html" target="_blank" data-date="2026-08-02">
+        <div class="column-date">2026.08.02</div>
+        <div class="column-title">「当て字」の秘密</div>
+        <div class="column-desc">
+          <span data-lang="ja">「倶楽部」「珈琲」などの当て字が中国由来と日本オリジナルに分かれる理由を、例とクイズで整理。</span>
+          <span data-lang="zh">整理「倶楽部」「珈琲」等當字分為中國由來與日本原創的原因，附例子與小測驗。</span>
+          <span data-lang="en">Why ateji like "club" and "coffee" split into two origins — imported from China, or invented in Japan — with examples and a quiz.</span>
+        </div>
+        <div class="column-cta"><span data-lang="ja">読む →</span><span data-lang="zh">閱讀 →</span><span data-lang="en">Read →</span></div>
+      </a>
+      <a class="column-card" href="columns/hiki-tou.html" target="_blank" data-date="2026-07-31">
         <div class="column-date">2026.07.31</div>
         <div class="column-title">「匹」と「頭」の違い</div>
         <div class="column-desc">
@@ -1957,23 +1984,13 @@ function closeNav() {
         </div>
         <div class="column-cta"><span data-lang="ja">読む →</span><span data-lang="zh">閱讀 →</span><span data-lang="en">Read →</span></div>
       </a>
-      <a class="column-card" href="columns/au-niau.html" target="_blank">
+      <a class="column-card" href="columns/au-niau.html" target="_blank" data-date="2026-07-31">
         <div class="column-date">2026.07.31</div>
         <div class="column-title">「合う」と「似合う」の違い</div>
         <div class="column-desc">
           <span data-lang="ja">日常でよく混同する二つの動詞の違いを、範囲の広さと視覚的かどうかという視点で整理。</span>
           <span data-lang="zh">整理日常容易搞混的兩個動詞，從適用範圍與是否關乎外觀的角度說明差異。</span>
           <span data-lang="en">Two commonly confused verbs, explained through scope and whether appearance is involved — with examples and a quiz.</span>
-        </div>
-        <div class="column-cta"><span data-lang="ja">読む →</span><span data-lang="zh">閱讀 →</span><span data-lang="en">Read →</span></div>
-      </a>
-      <a class="column-card" href="columns/ateji.html" target="_blank">
-        <div class="column-date">2026.08.02</div>
-        <div class="column-title">「当て字」の秘密</div>
-        <div class="column-desc">
-          <span data-lang="ja">「倶楽部」「珈琲」などの当て字が中国由来と日本オリジナルに分かれる理由を、例とクイズで整理。</span>
-          <span data-lang="zh">整理「倶楽部」「珈琲」等當字分為中國由來與日本原創的原因，附例子與小測驗。</span>
-          <span data-lang="en">Why ateji like "club" and "coffee" split into two origins — imported from China, or invented in Japan — with examples and a quiz.</span>
         </div>
         <div class="column-cta"><span data-lang="ja">読む →</span><span data-lang="zh">閱讀 →</span><span data-lang="en">Read →</span></div>
       </a>
@@ -2451,6 +2468,22 @@ function toggleReviewTranslation(btn) {
     btn.classList.add('active');
   }
 }
+
+function markNewColumns() {
+  const cards = document.querySelectorAll('.column-card[data-date]');
+  const now = new Date();
+  cards.forEach(card => {
+    const posted = new Date(card.dataset.date + 'T00:00:00');
+    const diffDays = (now - posted) / (1000 * 60 * 60 * 24);
+    if (diffDays >= 0 && diffDays <= 7) {
+      const badge = document.createElement('span');
+      badge.className = 'new-badge';
+      badge.textContent = '✨ NEW';
+      card.appendChild(badge);
+    }
+  });
+}
+markNewColumns();
 
 function scrollColumns(dir) {
   const track = document.getElementById('columnTrack');
