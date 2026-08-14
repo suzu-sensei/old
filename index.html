@@ -1256,7 +1256,21 @@
   }
   .trial-float-close:hover { background: var(--rose); }
   @media (max-width: 480px) {
-    .trial-float { bottom: 112px; }
+    .trial-float { bottom: 84px; }
+    .quiz-float { bottom: 20px; }
+    .trial-float-card, .quiz-float-card {
+      max-width: 56px;
+      padding: 14px;
+      border-radius: 50%;
+      justify-content: center;
+    }
+    .trial-float-text, .quiz-float-text { display: none; }
+    body.in-hero .trial-float:not(.hidden),
+    body.in-hero .quiz-float:not(.hidden) {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(20px);
+    }
   }
 
   @keyframes float {
@@ -2389,6 +2403,17 @@ She always takes great care of me, teaching me the conversations I need during l
     });
   }, { threshold: 0.1 });
   reveals.forEach(r => observer.observe(r));
+
+  // ヒーロー内のCTAボタンと重ならないよう、ヒーローが画面内にある間はフローティングバッジを隠す（モバイル用）
+  const heroSection = document.querySelector('.hero');
+  if (heroSection) {
+    const heroObserver = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        document.body.classList.toggle('in-hero', e.isIntersecting);
+      });
+    }, { threshold: 0.15 });
+    heroObserver.observe(heroSection);
+  }
 </script>
 
 <script>
