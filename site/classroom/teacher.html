@@ -638,7 +638,7 @@ function viewStudentPage(email){
   const frame = document.getElementById('studentPageFrame');
   const empty = document.getElementById('studentPageEmpty');
   frame.src = 'student.html?viewEmail=' + encodeURIComponent(email);
-  frame.style.display = '';
+  frame.style.display = 'block';
   empty.style.display = 'none';
   renderStudentPageTabs(window._students || []);
   frame.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -647,6 +647,7 @@ function viewStudentPage(email){
 let _upcomingStudentId = null;
 let _lastUpcomingSlots = [];
 let _lastUpcomingSchedule = [];
+let _lastPastHistoryCount = 0;
 
 function getUpcomingStudent(){
   return (window._students || []).find(x => x.id === _upcomingStudentId);
@@ -677,15 +678,17 @@ async function showUpcoming(id){
 }
 
 async function renderPastList(s){
-  const { data: history, error } = await Classroom.client
-    .from('classroom_lesson_history').select('*').eq('student_email', s.email)
+  const { data: history, error, count } = await Classroom.client
+    .from('classroom_lesson_history').select('*', { count: 'exact' }).eq('student_email', s.email)
     .order('lesson_date', { ascending: false }).limit(15);
   const pastEl = document.getElementById('pastList');
+  _lastPastHistoryCount = count || 0;
   if (error){ pastEl.innerHTML = '<p class="hint">読み込みエラー</p>'; console.error(error); return; }
   if (!history || history.length === 0){ pastEl.innerHTML = '<p class="hint">まだ記録がありません。</p>'; return; }
-  pastEl.innerHTML = history.map(h => {
+  const total = count || history.length;
+  pastEl.innerHTML = history.map((h, i) => {
     const label = new Date(h.lesson_date + 'T00:00:00').toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric', weekday: 'short' }) + (h.lesson_time ? ' ' + h.lesson_time : '');
-    return `<div class="upcoming-row" style="padding:8px 12px;"><span>${label}</span></div>`;
+    return `<div class="upcoming-row" style="padding:8px 12px;"><span>${total - i}回目: ${label}</span></div>`;
   }).join('');
 }
 
@@ -694,6 +697,7 @@ async function renderUpcomingList(s, count, slots){
   _lastUpcomingSlots = slots;
   const schedule = await Classroom.upcomingScheduleForSlots(s.email, slots, count);
   _lastUpcomingSchedule = schedule;
+  const baseNumber = _lastPastHistoryCount || 0;
   const listEl = document.getElementById('upcomingList');
   if (schedule.length === 0){ listEl.innerHTML = '<p class="hint">予定がありません。</p>'; return; }
   listEl.innerHTML = schedule.map((entry, i) => {
@@ -702,7 +706,7 @@ async function renderUpcomingList(s, count, slots){
     return `
       <div class="upcoming-row" data-key="${key}">
         <div class="upcoming-row-main">
-          <span>${i + 1}. ${label}${entry.overridden ? ' <span class="badge">変更済み</span>' : ''}</span>
+          <span>${baseNumber + i + 1}回目: ${label}${entry.overridden ? ' <span class="badge">変更済み</span>' : ''}</span>
           <span class="upcoming-row-actions">
             <button class="btn small" onclick="toggleEditRow('${key}')">変更</button>
             ${entry.overridden
