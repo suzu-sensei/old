@@ -263,6 +263,25 @@ a.link{color:var(--rose);}
     <h3 id="upcomingModalTitle">今後の予定</h3>
     <div style="font-weight:700;font-size:13px;color:var(--deep);margin-bottom:8px;">📗 過去の授業</div>
     <div id="pastList" style="margin-bottom:18px;"></div>
+
+    <details style="margin-bottom:18px;">
+      <summary style="cursor:pointer;font-weight:700;font-size:13px;color:var(--deep);">＋ 過去の授業を手動で記録する</summary>
+      <p class="hint" style="margin-top:8px;">「今後の予定」に出てこなくなった過去の回（見落とし・記録漏れなど）を、後から完了として記録します。残り回数が1減ります。</p>
+      <div class="form-group">
+        <label>授業日</label>
+        <input type="date" id="manual-past-date">
+      </div>
+      <div class="form-group">
+        <label>時間（任意）</label>
+        <input type="time" id="manual-past-time">
+      </div>
+      <div class="form-group">
+        <label>メモ（任意）</label>
+        <input type="text" id="manual-past-note" placeholder="例：記録漏れの分をまとめて記録">
+      </div>
+      <button class="btn small" onclick="recordManualPastLesson()">この日を完了として記録</button>
+    </details>
+
     <div style="font-weight:700;font-size:13px;color:var(--deep);margin-bottom:8px;">📘 今後の予定</div>
     <p class="hint" style="margin-bottom:14px;">各回の「変更」で振替日時、「欠席にする」で振替なしの欠席として登録できます。</p>
     <div id="upcomingList"></div>
@@ -782,6 +801,35 @@ async function completeLessonForRow(key){
     student_email: s.email, lesson_date: lessonDate, lesson_time: entry.time
   });
   if (histErr) console.error('lesson history insert error', histErr);
+
+  await loadStudents();
+  await showUpcoming(s.id);
+}
+
+async function recordManualPastLesson(){
+  const s = getUpcomingStudent();
+  if (!s) return;
+  const date = document.getElementById('manual-past-date').value;
+  const time = document.getElementById('manual-past-time').value || null;
+  const note = document.getElementById('manual-past-note').value.trim() || null;
+  if (!date){ alert('授業日を選択してください。'); return; }
+  const current = s.remaining_lessons || 0;
+  if (current <= 0){ alert('残り回数がありません。'); return; }
+  if (!confirm(`${date}${time ? ' ' + time : ''} を完了として記録し、残り回数を1減らしますか？`)) return;
+
+  const update = { remaining_lessons: current - 1 };
+  if (!s.first_lesson_date) update.first_lesson_date = date;
+  const { error } = await Classroom.client.from('classroom_students').update(update).eq('id', s.id);
+  if (error){ alert('更新に失敗しました。（' + error.message + '）'); console.error(error); return; }
+
+  const { error: histErr } = await Classroom.client.from('classroom_lesson_history').insert({
+    student_email: s.email, lesson_date: date, lesson_time: time, note
+  });
+  if (histErr) console.error('lesson history insert error', histErr);
+
+  document.getElementById('manual-past-date').value = '';
+  document.getElementById('manual-past-time').value = '';
+  document.getElementById('manual-past-note').value = '';
 
   await loadStudents();
   await showUpcoming(s.id);

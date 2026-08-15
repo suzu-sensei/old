@@ -140,6 +140,7 @@
         <span class="sub" data-lang="en">Kind reminder: changes made within 12 hours of the lesson start time are non-refundable. We always confirm your next lesson time together at the end of each class.</span>
       </p>
       <p class="note" id="s-pack-expiry-note" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);color:#a13a3a;"></p>
+      <p class="note" id="s-pack-extension-note" style="display:none;margin-top:10px;padding-top:10px;border-top:1px dashed var(--border);color:#2e7d4f;"></p>
     </div>
 
     <div class="card">
@@ -508,6 +509,8 @@ const STR = {
   statusPausedNote: {ja:'現在アカウントは休止中です。ご質問があればLINEで先生にご連絡ください。', zh:'目前帳號為暫停狀態。如有疑問請透過 LINE 聯絡老師。', en:'Your account is currently paused. Please contact the teacher via LINE with any questions.'},
   statusInactiveNote: {ja:'現在アカウントは停止中です。ご質問があればLINEで先生にご連絡ください。', zh:'目前帳號為停用狀態。如有疑問請透過 LINE 聯絡老師。', en:'Your account is currently inactive. Please contact the teacher via LINE with any questions.'},
   packExpiredNote: {ja:'＊今期パックの利用期限（初回授業から{M}ヶ月）が過ぎています。残り回数の利用については先生にご連絡ください。現在、変更・追加申請は送信できません。', zh:'＊本期效期已過（自第一次上課起{M}個月），如需使用剩餘堂數請聯絡老師處理。目前無法送出改期／加開申請。', en:"＊This lesson pack has expired ({M} months from your first lesson). Please contact the teacher to use any remaining lessons — change and extra-lesson requests can't be submitted right now."},
+  packExtendedNote: {ja:'＊先生により、利用期限が{D}日延長されています。{R}', zh:'＊老師已將使用效期延長 {D} 天。{R}', en:'＊The teacher has extended your usage deadline by {D} day(s).{R}'},
+  packExtendedReasonWrap: {ja:'（理由: {reason}）', zh:'（原因：{reason}）', en:' (Reason: {reason})'},
   typeNormal: {ja:'変更・お休み', zh:'改期・請假', en:'Change/Leave'},
   typeExtra: {ja:'追加レッスン', zh:'加開一堂', en:'Extra Lesson'},
   viewSlip: {ja:'スクショを見る', zh:'查看截圖', en:'View'},
@@ -637,6 +640,19 @@ async function refresh(){
     expiryNoteEl.textContent = t('packExpiredNote').replace('{M}', String(Classroom.packExpiryMonths(student)));
   } else {
     expiryNoteEl.style.display = 'none';
+  }
+
+  const extensionNoteEl = document.getElementById('s-pack-extension-note');
+  if (student.expiry_extension_days){
+    const reason = student.expiry_extension_reason
+      ? t('packExtendedReasonWrap').replace('{reason}', student.expiry_extension_reason)
+      : '';
+    extensionNoteEl.style.display = '';
+    extensionNoteEl.textContent = t('packExtendedNote')
+      .replace('{D}', String(student.expiry_extension_days))
+      .replace('{R}', reason);
+  } else {
+    extensionNoteEl.style.display = 'none';
   }
 
   const linksCard = document.getElementById('card-links');
