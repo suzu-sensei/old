@@ -194,6 +194,8 @@
       const [y, m, d] = student.first_lesson_date.split('-').map(Number);
       const expiry = new Date(y, m - 1, d);
       expiry.setMonth(expiry.getMonth() + this.packExpiryMonths(student));
+      const extensionDays = (student && student.expiry_extension_days) || 0;
+      if (extensionDays) expiry.setDate(expiry.getDate() + extensionDays);
       return expiry;
     },
     isPackExpired(student) {

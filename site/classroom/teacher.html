@@ -213,6 +213,12 @@ a.link{color:var(--rose);}
       <input type="date" id="sm-first-lesson">
       <div class="hint">空欄にすると「まだ未消化」扱いになり、次に授業完了を記録した日が自動的に設定されます。</div>
     </div>
+    <div class="form-group" id="sm-expiry-extension-group" style="display:none;">
+      <label>期限延長（日数、任意）</label>
+      <input type="number" id="sm-expiry-extension" min="0" step="1" placeholder="0">
+      <div class="hint">理由があって期限切れの回数を復活・延長したい場合、通常の期限に足す日数を入力してください（例: 30日延長なら「30」）。</div>
+      <input type="text" id="sm-expiry-reason" placeholder="延長理由（任意・記録用）" style="margin-top:8px;">
+    </div>
     <div class="form-group" id="sm-status-group">
       <label>状態</label>
       <select id="sm-status">
@@ -890,6 +896,9 @@ function addStudent(){
   document.getElementById('sm-packsize').value = '';
   document.getElementById('sm-first-lesson').value = '';
   document.getElementById('sm-first-lesson-group').style.display = 'none';
+  document.getElementById('sm-expiry-extension').value = 0;
+  document.getElementById('sm-expiry-reason').value = '';
+  document.getElementById('sm-expiry-extension-group').style.display = 'none';
   document.getElementById('sm-status').value = 'active';
   document.getElementById('sm-status-group').style.display = 'none';
   document.getElementById('sm-drive').value = '';
@@ -917,6 +926,9 @@ async function editStudent(id){
   document.getElementById('sm-packsize').value = s.pack_size ?? '';
   document.getElementById('sm-first-lesson').value = s.first_lesson_date || '';
   document.getElementById('sm-first-lesson-group').style.display = '';
+  document.getElementById('sm-expiry-extension').value = s.expiry_extension_days ?? 0;
+  document.getElementById('sm-expiry-reason').value = s.expiry_extension_reason || '';
+  document.getElementById('sm-expiry-extension-group').style.display = '';
   document.getElementById('sm-status').value = s.status || 'active';
   document.getElementById('sm-status-group').style.display = '';
   document.getElementById('sm-drive').value = s.drive_folder_url || '';
@@ -972,6 +984,8 @@ async function saveStudentModal(){
   const packSizeInput = document.getElementById('sm-packsize').value;
   const packSize = packSizeInput !== '' ? parseInt(packSizeInput) : null;
   const firstLessonDate = document.getElementById('sm-first-lesson').value || null;
+  const expiryExtensionDays = parseInt(document.getElementById('sm-expiry-extension').value) || 0;
+  const expiryExtensionReason = document.getElementById('sm-expiry-reason').value.trim() || null;
   const status = document.getElementById('sm-status').value || 'active';
   const driveUrl = document.getElementById('sm-drive').value.trim() || null;
   const meetLink = document.getElementById('sm-meet').value.trim() || null;
@@ -1001,6 +1015,8 @@ async function saveStudentModal(){
       remaining_lessons: lessons,
       pack_size: packSize,
       first_lesson_date: firstLessonDate,
+      expiry_extension_days: expiryExtensionDays,
+      expiry_extension_reason: expiryExtensionReason,
       status,
       drive_folder_url: driveUrl, meet_link: meetLink, excalidraw_link: excalidrawLink
     }).eq('id', _modalStudentId);
