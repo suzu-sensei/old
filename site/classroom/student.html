@@ -680,6 +680,11 @@ async function refresh(){
     materialsCard.style.display = 'none';
   }
 
+  const { data: historyDesc, count: pastCount } = await Classroom.client
+    .from('classroom_lesson_history').select('*', { count: 'exact' }).eq('student_email', email)
+    .order('lesson_date', { ascending: false }).limit(15);
+  const pastTotal = pastCount || (historyDesc ? historyDesc.length : 0);
+
   const upcomingEl = document.getElementById('s-upcoming');
   const remaining = student.remaining_lessons || 0;
   let upcomingList = [];
@@ -703,7 +708,7 @@ async function refresh(){
       return `
         <div class="row" style="align-items:flex-start;flex-direction:column;">
           <div style="display:flex;justify-content:space-between;width:100%;">
-            <span class="label">第${i + 1}回</span>
+            <span class="label">第${pastTotal + i + 1}回</span>
             <span class="value">${mainLabel}${entry.overridden ? ' <span class="status approved" style="margin-left:6px;">' + t('adjusted') + '</span>' : ''}</span>
           </div>
           ${historyLine}
@@ -713,14 +718,13 @@ async function refresh(){
 
   const pastCard = document.getElementById('card-past');
   const pastEl = document.getElementById('s-past');
-  const { data: history } = await Classroom.client
-    .from('classroom_lesson_history').select('*').eq('student_email', email)
-    .order('lesson_date', { ascending: false }).limit(15);
-  if (history && history.length > 0) {
+  if (historyDesc && historyDesc.length > 0) {
     pastCard.style.display = '';
-    pastEl.innerHTML = history.map(h => {
+    const history = [...historyDesc].reverse(); // 表示は古い順（1回目が常に一番上）
+    pastEl.innerHTML = history.map((h, displayIndex) => {
+      const number = pastTotal - historyDesc.length + 1 + displayIndex;
       const label = fmtDateShort(new Date(h.lesson_date + 'T00:00:00')) + (h.lesson_time ? ' ' + h.lesson_time : '');
-      return `<div class="row"><span class="value">${label}</span></div>`;
+      return `<div class="row"><span class="label">第${number}回</span><span class="value">${label}</span></div>`;
     }).join('');
   } else {
     pastCard.style.display = 'none';

@@ -677,19 +677,71 @@ async function showUpcoming(id){
   await renderUpcomingList(s, count, slots);
 }
 
+let _lastPastHistory = [];
+
 async function renderPastList(s){
-  const { data: history, error, count } = await Classroom.client
+  const { data: historyDesc, error, count } = await Classroom.client
     .from('classroom_lesson_history').select('*', { count: 'exact' }).eq('student_email', s.email)
     .order('lesson_date', { ascending: false }).limit(15);
   const pastEl = document.getElementById('pastList');
   _lastPastHistoryCount = count || 0;
   if (error){ pastEl.innerHTML = '<p class="hint">読み込みエラー</p>'; console.error(error); return; }
-  if (!history || history.length === 0){ pastEl.innerHTML = '<p class="hint">まだ記録がありません。</p>'; return; }
-  const total = count || history.length;
-  pastEl.innerHTML = history.map((h, i) => {
+  if (!historyDesc || historyDesc.length === 0){ pastEl.innerHTML = '<p class="hint">まだ記録がありません。</p>'; _lastPastHistory = []; return; }
+  const total = count || historyDesc.length;
+  const history = [...historyDesc].reverse(); // 表示は古い順（1回目が常に一番上）
+  _lastPastHistory = history;
+  pastEl.innerHTML = history.map((h, displayIndex) => {
+    const number = total - historyDesc.length + 1 + displayIndex;
     const label = new Date(h.lesson_date + 'T00:00:00').toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric', weekday: 'short' }) + (h.lesson_time ? ' ' + h.lesson_time : '');
-    return `<div class="upcoming-row" style="padding:8px 12px;"><span>${total - i}回目: ${label}</span></div>`;
+    return `
+      <div class="upcoming-row" data-past-id="${h.id}">
+        <div class="upcoming-row-main">
+          <span>${number}回目: ${label}</span>
+          <span class="upcoming-row-actions">
+            <button class="btn small" onclick="togglePastEditRow('${h.id}')">編集</button>
+            <button class="btn small reject" onclick="deletePastRow('${h.id}')">削除</button>
+          </span>
+        </div>
+        <div class="upcoming-row-edit" id="past-edit-${h.id}" style="display:none;">
+          <div class="form-group"><label>授業日</label><input type="date" id="past-date-${h.id}" value="${h.lesson_date}"></div>
+          <div class="form-group"><label>時間（任意）</label><input type="time" id="past-time-${h.id}" value="${h.lesson_time || ''}"></div>
+          <div class="form-group"><label>メモ（任意）</label><input type="text" id="past-note-${h.id}" value="${h.note || ''}"></div>
+          <div class="modal-actions" style="margin-top:8px;">
+            <button class="btn small ghost" onclick="togglePastEditRow('${h.id}')">キャンセル</button>
+            <button class="btn small" onclick="savePastRow('${h.id}')">保存</button>
+          </div>
+        </div>
+      </div>`;
   }).join('');
+}
+
+function togglePastEditRow(id){
+  const el = document.getElementById('past-edit-' + id);
+  if (el) el.style.display = (el.style.display === 'none') ? '' : 'none';
+}
+
+async function savePastRow(id){
+  const s = getUpcomingStudent();
+  if (!s) return;
+  const date = document.getElementById('past-date-' + id).value;
+  const time = document.getElementById('past-time-' + id).value || null;
+  const note = document.getElementById('past-note-' + id).value.trim() || null;
+  if (!date){ alert('授業日を入力してください。'); return; }
+  const { error } = await Classroom.client.from('classroom_lesson_history')
+    .update({ lesson_date: date, lesson_time: time, note }).eq('id', id);
+  if (error){ alert('保存に失敗しました。（' + error.message + '）'); console.error(error); return; }
+  await renderPastList(s);
+  await renderUpcomingList(s, Math.min(s.remaining_lessons || 0, 10), _lastUpcomingSlots);
+}
+
+async function deletePastRow(id){
+  const s = getUpcomingStudent();
+  if (!s) return;
+  if (!confirm('この過去の授業記録を削除しますか？（残り回数は自動では戻りません。必要であれば別途「残り回数」を調整してください）')) return;
+  const { error } = await Classroom.client.from('classroom_lesson_history').delete().eq('id', id);
+  if (error){ alert('削除に失敗しました。（' + error.message + '）'); console.error(error); return; }
+  await renderPastList(s);
+  await renderUpcomingList(s, Math.min(s.remaining_lessons || 0, 10), _lastUpcomingSlots);
 }
 
 async function renderUpcomingList(s, count, slots){
