@@ -60,9 +60,14 @@
   .acct-tab-btn.active{background:var(--frame);color:#fff;border-color:var(--frame);}
   input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0;}
   input[type=number]{-moz-appearance:textfield;}
-  .tv-hide{display:none !important;}
+  .tv-hide{display:none;}
   .tv-banner{background:var(--frame);color:#fff;border-radius:10px;padding:10px 14px;font-size:0.82rem;text-align:center;margin-bottom:14px;}
   .link-code{display:inline-block;background:var(--bg);border:1px dashed var(--border2);border-radius:8px;padding:8px 16px;font-size:1.3rem;font-weight:700;letter-spacing:3px;color:var(--frame);margin:8px 0;}
+  .payment-onboarding{border:2px solid var(--frame);background:linear-gradient(135deg,#fffaf2,var(--paper));}
+  .payment-steps{margin:0 0 14px;padding-left:1.35rem;color:var(--ink-mid);font-size:0.9rem;line-height:1.9;}
+  .payment-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .payment-actions .btn-main{font-size:0.86rem;padding:11px 8px;}
+  @media(max-width:430px){.payment-actions{grid-template-columns:1fr;}}
 </style>
 </head>
 <body>
@@ -127,6 +132,17 @@
       <p class="note" id="s-status-note" style="margin-top:8px;"></p>
     </div>
 
+    <!-- 初回の未払い受講生だけに表示。先生用プレビューでは非表示。 -->
+    <div class="card payment-onboarding tv-hide" id="card-payment-onboarding" style="display:none;">
+      <h2 id="payment-onboarding-title">💳 最初にお支払いをお願いします</h2>
+      <div id="payment-onboarding-body"></div>
+    </div>
+
+    <div class="card tv-hide" id="card-next-steps" style="display:none;">
+      <h2 id="next-steps-title">📌 次にやること</h2>
+      <div id="next-steps-body"></div>
+    </div>
+
     <div class="card">
       <h2>授業時間<span class="sub" data-lang="zh">上課時間</span><span class="sub" data-lang="en">Class Schedule</span></h2>
       <div class="row" style="align-items:flex-start;"><span class="label">固定の時間<span class="sub" data-lang="zh">固定時間</span><span class="sub" data-lang="en">Fixed Time</span></span><span class="value" id="s-schedule" style="text-align:right;">—</span></div>
@@ -180,6 +196,29 @@
         <span class="sub" data-lang="en">Check the teacher's rough availability using the calendar below. ＊Selecting a time here does not confirm a booking. Once you find a time you like, submit a request via "Change / Leave Request" → "＋Add Extra Now" below.</span>
       </p>
       <a class="btn-main" href="https://calendar.app.google/jFH5Hr6vbBje33Fg8" target="_blank" rel="noopener">📅 空き時間を見る<small data-lang="zh">查看空閒時間</small><small data-lang="en">View Available Times</small></a>
+    </div>
+
+    <div class="card tv-hide" id="card-flexible-request" style="display:none;">
+      <h2>🗓️ 自由予約を申請する<span class="sub" data-lang="zh">🗓️ 申請自由預約</span><span class="sub" data-lang="en">🗓️ Request a Flexible Lesson</span></h2>
+      <p class="note" style="margin-top:0;margin-bottom:14px;">
+        固定の曜日・時間を決めていない方はこちら。上のカレンダーで空き時間の目安を確認し、希望する50分を送ってください。先生が確認後、LINEで確定日時をお知らせします。＊この申請だけでは予約は確定しません。<br>
+        <span class="sub" data-lang="zh">尚未固定每週上課時間的同學請使用這裡。先在上方行事曆確認大概空檔，再送出希望的50分鐘時段。老師確認後會透過 LINE 通知確定時間。＊送出申請不等於預約完成。</span>
+        <span class="sub" data-lang="en">Use this if you do not have a fixed weekly time. Check the calendar above, then send your preferred 50-minute time. The teacher will confirm the final time via LINE. ＊Submitting this request does not confirm a booking.</span>
+      </p>
+      <div class="form-field">
+        <label>希望する日付<span class="sub" data-lang="zh">希望日期</span><span class="sub" data-lang="en">Preferred Date</span></label>
+        <input type="date" id="rf-date">
+      </div>
+      <div class="form-field">
+        <label>希望する開始時間<span class="sub" data-lang="zh">希望開始時間</span><span class="sub" data-lang="en">Preferred Start Time</span></label>
+        <input type="time" id="rf-time">
+      </div>
+      <div class="form-field">
+        <label>補足（任意）<span class="sub" data-lang="zh">補充說明（選填）</span><span class="sub" data-lang="en">Note (optional)</span></label>
+        <input type="text" id="rf-reason" placeholder="例：平日の午後が希望です">
+      </div>
+      <button class="btn-main" id="rf-submit" onclick="submitFlexibleRequest()">自由予約を申請する<small data-lang="zh">送出自由預約申請</small><small data-lang="en">Submit Request</small></button>
+      <div class="note" id="rf-status"></div>
     </div>
 
     <div class="card">
@@ -262,7 +301,7 @@
       <div class="big-num-label">回<span class="sub" data-lang="zh">堂</span><span class="sub" data-lang="en">lessons</span></div>
     </div>
 
-    <div class="card">
+    <div class="card" id="card-payment-history">
       <h2>支払い記録<span class="sub" data-lang="zh">繳費記錄</span><span class="sub" data-lang="en">Payment History</span></h2>
       <table>
         <thead><tr>
@@ -277,7 +316,7 @@
       </table>
     </div>
 
-    <div class="card">
+    <div class="card" id="card-payment-account">
       <h2 style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;" onclick="toggleAccountInfo()">
         <span>振込先情報<span class="sub" data-lang="zh">匯款帳戶資訊</span><span class="sub" data-lang="en">Payment Account Info</span></span>
         <span id="acct-toggle-arrow" style="font-size:0.8rem;color:var(--ink-light);">タップして表示 ▾</span>
@@ -513,6 +552,7 @@ const STR = {
   packExtendedReasonWrap: {ja:'（理由: {reason}）', zh:'（原因：{reason}）', en:' (Reason: {reason})'},
   typeNormal: {ja:'変更・お休み', zh:'改期・請假', en:'Change/Leave'},
   typeExtra: {ja:'追加レッスン', zh:'加開一堂', en:'Extra Lesson'},
+  typeFlexible: {ja:'自由予約', zh:'自由預約', en:'Flexible Lesson'},
   viewSlip: {ja:'スクショを見る', zh:'查看截圖', en:'View'},
   extraNeedDateTime: {ja:'日付と時間を選択してください。', zh:'請選擇日期與時間。', en:'Please select a date and time.'},
   packExpiredCantSubmit: {ja:'今期の利用期限が過ぎているため申請できません。先生にご連絡ください。', zh:'本期堂數效期已過，無法送出申請，請聯絡老師。', en:"This pack has expired — requests can't be submitted. Please contact the teacher."},
@@ -530,6 +570,25 @@ const STR = {
   pleaseEnterLessons: {ja:'購入回数を入力してください。', zh:'請輸入購買堂數。', en:'Please enter the number of lessons purchased.'},
   uploadingEllipsis: {ja:'アップロード中...', zh:'上傳中...', en:'Uploading...'},
   paymentSubmitted: {ja:'送信しました。先生の確認後、残り回数に加算されます。', zh:'已送出，老師確認後將會加入剩餘堂數。', en:"Submitted. Your remaining lessons will update once the teacher confirms."},
+  paymentOnboardingTitle: {ja:'💳 最初にお支払いをお願いします', zh:'💳 請先完成繳費', en:'💳 Please Complete Your Payment First'},
+  paymentOnboardingIntro: {ja:'授業を始める前に、次の3ステップをお願いします。', zh:'開始上課前，請完成以下 3 個步驟。', en:'Before your lessons begin, please complete these 3 steps.'},
+  paymentOnboardingStep1: {ja:'振込先と金額を確認する', zh:'確認匯款帳戶與金額', en:'Check the payment account and amount'},
+  paymentOnboardingStep2: {ja:'お好きな通貨で振り込む', zh:'使用方便的幣別轉帳', en:'Transfer in your preferred currency'},
+  paymentOnboardingStep3: {ja:'振込完了画面のスクショを送る', zh:'上傳轉帳完成畫面的截圖', en:'Upload a screenshot of your completed transfer'},
+  paymentOnboardingAccountBtn: {ja:'① 振込先を確認する', zh:'① 查看匯款帳戶', en:'① View Payment Account'},
+  paymentOnboardingSubmitBtn: {ja:'② スクショを送る', zh:'② 上傳轉帳截圖', en:'② Upload Screenshot'},
+  paymentPendingTitle: {ja:'✅ お支払いの送信を受け付けました', zh:'✅ 已收到您的繳費資料', en:'✅ We Received Your Payment Details'},
+  paymentPendingText: {ja:'先生が振込を確認中です。確認が終わると、残り回数が自動で追加されます。追加の送信は不要です。', zh:'老師正在確認匯款。確認完成後，剩餘堂數會自動加入，不需要重複送出。', en:'The teacher is checking your transfer. Your remaining lessons will update automatically once confirmed; no further submission is needed.'},
+  paymentHistoryBtn: {ja:'支払い状況を見る', zh:'查看繳費狀態', en:'View Payment Status'},
+  nextStepsTitle: {ja:'📌 次にやること', zh:'📌 接下來要做什麼', en:'📌 What to Do Next'},
+  flexibleNextIntro: {ja:'固定の曜日・時間を決めずに受講する場合は、次の順番で予約してください。', zh:'若不固定每週上課時間，請依照以下步驟預約。', en:'If you do not have a fixed weekly time, book in this order.'},
+  flexibleNextStep1: {ja:'カレンダーで空き時間の目安を確認する', zh:'在行事曆確認大概空檔', en:'Check the calendar for available times'},
+  flexibleNextStep2: {ja:'希望する50分を「自由予約を申請する」から送る', zh:'從「申請自由預約」送出希望的50分鐘時段', en:'Send your preferred 50-minute time via “Request a Flexible Lesson”'},
+  flexibleNextStep3: {ja:'先生から確定の連絡を待つ', zh:'等待老師通知確認結果', en:'Wait for the teacher’s confirmation'},
+  checkCalendarBtn: {ja:'空き時間を見る', zh:'查看空閒時間', en:'Check Available Times'},
+  flexibleRequestBtn: {ja:'自由予約を申請する', zh:'申請自由預約', en:'Request a Flexible Lesson'},
+  flexibleNeedDateTime: {ja:'希望する日付と開始時間を選んでください。', zh:'請選擇希望日期與開始時間。', en:'Please choose a preferred date and start time.'},
+  flexibleNoLessons: {ja:'残り回数がないため、先にお支払いを完了してください。', zh:'目前沒有剩餘堂數，請先完成繳費。', en:'You have no remaining lessons. Please complete payment first.'},
   recStop: {ja:'⏹ 録画停止', zh:'⏹ 停止錄影', en:'⏹ Stop Recording'},
   recRecording: {ja:'🔴 録画中...', zh:'🔴 錄影中...', en:'🔴 Recording...'},
   recStart: {ja:'🔴 録画開始', zh:'🔴 開始錄影', en:'🔴 Start Recording'},
@@ -596,6 +655,9 @@ async function refresh(){
 
   const slots = await Classroom.getStudentSlots(student);
   window._studentSlots = slots;
+  const flexibleCard = document.getElementById('card-flexible-request');
+  flexibleCard.style.display = slots.length || !(student.remaining_lessons > 0) ? 'none' : '';
+  renderNextSteps(student, slots);
   document.getElementById('s-schedule').innerHTML = slots.length
     ? slots.map(s => weeklySlotLabel(s.day, s.time)).join('<br>')
     : t('scheduleUnset');
@@ -754,7 +816,7 @@ async function refresh(){
     reqBody.innerHTML = requests.map(r => `
       <tr>
         <td>${new Date(r.submitted_at).toLocaleDateString('ja-JP')}</td>
-        <td>${r.request_type === 'extra' ? t('typeExtra') : t('typeNormal')}</td>
+        <td>${r.request_type === 'extra' ? t('typeExtra') : r.request_type === 'flexible' ? t('typeFlexible') : t('typeNormal')}</td>
         <td>${r.requested_date ? new Date(r.requested_date).toLocaleDateString('ja-JP') : '-'}${r.requested_time ? ' ' + r.requested_time : ''}</td>
         <td><span class="status ${r.status}">${r.status === 'pending' ? t('statusPending') : r.status === 'approved' ? t('statusApproved') : t('statusRejected')}</span>${r.status === 'rejected' && r.review_note ? `<div class="note" style="margin-top:4px;">💬 ${r.review_note}</div>` : ''}</td>
       </tr>`).join('');
@@ -763,6 +825,8 @@ async function refresh(){
   const { data: payments } = await Classroom.client
     .from('classroom_payments').select('*').eq('student_email', email)
     .order('submitted_at', { ascending: false });
+
+  renderPaymentOnboarding(student, payments);
 
   const tbody = document.getElementById('s-payments');
   if (!payments || payments.length === 0){
@@ -790,6 +854,7 @@ async function refresh(){
   const canSubmit = !packExpired && student.status !== 'inactive';
   document.getElementById('r-submit').disabled = !canSubmit;
   document.getElementById('rx-submit').disabled = !canSubmit;
+  document.getElementById('rf-submit').disabled = !canSubmit || !(student.remaining_lessons > 0);
 
   applyLang();
   applyTeacherViewMode();
@@ -819,6 +884,65 @@ function toggleAccountInfo(){
   const isOpen = body.style.display !== 'none';
   body.style.display = isOpen ? 'none' : '';
   arrow.textContent = isOpen ? 'タップして表示 ▾' : '閉じる ▴';
+}
+
+function scrollToCard(id){
+  const target = document.getElementById(id);
+  if (!target) return;
+  if (id === 'card-payment-account'){
+    const body = document.getElementById('acct-info-body');
+    if (body && body.style.display === 'none') toggleAccountInfo();
+  }
+  target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderPaymentOnboarding(student, payments){
+  const card = document.getElementById('card-payment-onboarding');
+  const title = document.getElementById('payment-onboarding-title');
+  const body = document.getElementById('payment-onboarding-body');
+  const allPayments = payments || [];
+  const hasApproved = allPayments.some(p => p.status === 'approved');
+  const hasPending = allPayments.some(p => p.status === 'pending');
+  const needsFirstPayment = student.status !== 'inactive'
+    && (student.remaining_lessons || 0) <= 0
+    && !hasApproved;
+
+  if (!needsFirstPayment){
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = '';
+  if (hasPending){
+    title.textContent = t('paymentPendingTitle');
+    body.innerHTML = `<p class="note" style="margin-top:0;margin-bottom:14px;">${t('paymentPendingText')}</p>
+      <button class="btn-main" type="button" onclick="scrollToCard('card-payment-history')">${t('paymentHistoryBtn')}</button>`;
+  } else {
+    title.textContent = t('paymentOnboardingTitle');
+    body.innerHTML = `<p class="note" style="margin-top:0;">${t('paymentOnboardingIntro')}</p>
+      <ol class="payment-steps"><li>${t('paymentOnboardingStep1')}</li><li>${t('paymentOnboardingStep2')}</li><li>${t('paymentOnboardingStep3')}</li></ol>
+      <div class="payment-actions"><button class="btn-main" type="button" onclick="scrollToCard('card-payment-account')">${t('paymentOnboardingAccountBtn')}</button><button class="btn-main" type="button" onclick="scrollToCard('card-add-payment')">${t('paymentOnboardingSubmitBtn')}</button></div>`;
+  }
+}
+
+function renderNextSteps(student, slots){
+  const card = document.getElementById('card-next-steps');
+  const title = document.getElementById('next-steps-title');
+  const body = document.getElementById('next-steps-body');
+  const needsFlexibleBooking = student.status !== 'inactive'
+    && (student.remaining_lessons || 0) > 0
+    && !(slots || []).length;
+
+  if (!needsFlexibleBooking){
+    card.style.display = 'none';
+    return;
+  }
+
+  card.style.display = '';
+  title.textContent = t('nextStepsTitle');
+  body.innerHTML = `<p class="note" style="margin-top:0;">${t('flexibleNextIntro')}</p>
+    <ol class="payment-steps"><li>${t('flexibleNextStep1')}</li><li>${t('flexibleNextStep2')}</li><li>${t('flexibleNextStep3')}</li></ol>
+    <div class="payment-actions"><button class="btn-main" type="button" onclick="scrollToCard('card-flexible-request')">${t('flexibleRequestBtn')}</button><a class="btn-main" href="https://calendar.app.google/jFH5Hr6vbBje33Fg8" target="_blank" rel="noopener">${t('checkCalendarBtn')}</a></div>`;
 }
 
 function switchAcctTab(key){
@@ -865,6 +989,55 @@ async function submitExtraRequest(){
     document.getElementById('rx-date').value = '';
     document.getElementById('rx-time').value = '';
     document.getElementById('rx-reason').value = '';
+    refresh();
+  } catch (e) {
+    console.error(e);
+    statusEl.textContent = t('submitFailed') + '（' + (e.message || '') + '）';
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function submitFlexibleRequest(){
+  const session = await Classroom.session();
+  if (!session) return;
+  const student = window._student || {};
+  const statusEl = document.getElementById('rf-status');
+  const btn = document.getElementById('rf-submit');
+  const date = document.getElementById('rf-date').value;
+  const time = document.getElementById('rf-time').value;
+  const reason = document.getElementById('rf-reason').value.trim() || null;
+
+  if (Classroom.isPackExpired(student)){
+    statusEl.textContent = t('packExpiredCantSubmit');
+    return;
+  }
+  if (!(student.remaining_lessons > 0)){
+    statusEl.textContent = t('flexibleNoLessons');
+    return;
+  }
+  if (!date || !time){
+    statusEl.textContent = t('flexibleNeedDateTime');
+    return;
+  }
+
+  btn.disabled = true;
+  statusEl.textContent = t('sendingEllipsis');
+  try {
+    const { error } = await Classroom.client.from('classroom_change_requests').insert({
+      student_email: session.user.email,
+      requested_date: date,
+      requested_time: time,
+      student_name: student.nickname || student.name || null,
+      reason,
+      status: 'pending',
+      request_type: 'flexible'
+    });
+    if (error) throw error;
+    statusEl.textContent = t('requestSubmitted');
+    document.getElementById('rf-date').value = '';
+    document.getElementById('rf-time').value = '';
+    document.getElementById('rf-reason').value = '';
     refresh();
   } catch (e) {
     console.error(e);

@@ -421,7 +421,7 @@ async function loadRequests(){
   }
   tbody.innerHTML = requests.map(r => `
     <tr>
-      <td>${r.request_type === 'extra' ? '<span class="badge">追加</span>' : '変更/休み'}</td>
+      <td>${r.request_type === 'extra' ? '<span class="badge">追加</span>' : r.request_type === 'flexible' ? '<span class="badge">自由予約</span>' : '変更/休み'}</td>
       <td>${r.student_name ? r.student_name + '<br><span style="color:#999;font-size:11px;">' + r.student_email + '</span>' : r.student_email}</td>
       <td>${r.requested_date ? new Date(r.requested_date).toLocaleDateString('ja-JP') : '-'}${r.requested_time ? ' ' + r.requested_time : ''}</td>
       <td>${r.preferred_alternative || '-'}</td>
@@ -484,6 +484,15 @@ async function approveRequest(id){
     document.getElementById('ap-date').value = req.requested_date || '';
     document.getElementById('ap-time').value = req.requested_time || '';
     document.getElementById('ap-note').value = '追加消費（最終回くり出し）';
+  } else if (req.request_type === 'flexible') {
+    document.getElementById('approveInfo').textContent =
+      (req.student_name ? req.student_name + '（' + req.student_email + '）' : req.student_email) +
+      '\n【自由予約申請】希望日時: ' + (req.requested_date ? new Date(req.requested_date).toLocaleDateString('ja-JP') : '-') + (req.requested_time ? ' ' + req.requested_time : '') +
+      '\n→ 承認後、Googleカレンダーにこの日時の予定を手動で作成し、LINEで確定連絡をしてください。' +
+      (req.reason ? '\n補足: ' + req.reason : '');
+    document.getElementById('ap-date').value = req.requested_date || '';
+    document.getElementById('ap-time').value = req.requested_time || '';
+    document.getElementById('ap-note').value = '自由予約（Googleカレンダーに手動登録）';
   } else {
     document.getElementById('approveInfo').textContent =
       (req.student_name ? req.student_name + '（' + req.student_email + '）' : req.student_email) +
@@ -508,6 +517,15 @@ async function confirmApprove(){
   const req = _approveRequest;
   if (!req) return;
   const isExtra = req.request_type === 'extra';
+  const isFlexible = req.request_type === 'flexible';
+  if (isFlexible){
+    const { error } = await Classroom.client
+      .from('classroom_change_requests').update({ status: 'approved', reviewed_at: new Date().toISOString() }).eq('id', req.id);
+    if (error){ alert('承認処理に失敗しました。（' + error.message + '）'); console.error(error); return; }
+    closeApproveModal();
+    loadRequests();
+    return;
+  }
   const originalDate = isExtra ? _approveExtraOriginalDate : req.requested_date;
   if (!originalDate) return;
   const newDate = document.getElementById('ap-date').value || null;
